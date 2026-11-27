@@ -206,10 +206,10 @@ namespace PlatformBridge
         /// @brief $XDG_DATA_HOME/Trash, or ~/.local/share/Trash; empty without a home
         static std::filesystem::path trashDirectory();
 
-        /// @brief A path as a trash info file writes it: percent-encoded, every byte but letters, digits, "-._~" and "/"
-        static std::string encodeTrashPath(const std::string& path);
+        /// @brief A path as a trash info file writes it. Percent-encoded, every byte but letters, digits, "-._~" and "/"
+        static std::string encodeTrashPath(std::string_view path);
 
-        /// @brief A trash info file's path as it is: each "%XX" back to its byte
+        /// @brief A trash info file's path as it is. Each "%XX" back to its byte
         static std::string decodeTrashPath(std::string_view text);
 #endif
 

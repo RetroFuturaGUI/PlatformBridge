@@ -323,7 +323,7 @@ std::filesystem::path PlatformBridge::FileSystem::trashDirectory()
     return std::filesystem::path(home) / ".local" / "share" / "Trash";
 }
 
-std::string PlatformBridge::FileSystem::encodeTrashPath(const std::string& path)
+std::string PlatformBridge::FileSystem::encodeTrashPath(std::string_view path)
 {
     std::string encoded {};
     encoded.reserve(path.size());
