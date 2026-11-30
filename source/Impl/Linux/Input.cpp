@@ -4,6 +4,7 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
+#include <X11/extensions/XInput2.h>
 #include <print>
 #include <chrono>
 #include <cmath>
@@ -12,32 +13,103 @@
 #include <string_view>
 #include <utility>
 
+//Input reads X11 through a connection. Its thread reads that connection's events while GLFW reads its own on the GUI thread: sharing one, each would take events the other waits for, and a selection made
+//through it would replace the one GLFW made on its window
+namespace
+{
+    int32_t xInputOpcode { -1 }; //XInput2's extension opcode on Input's connection, -1 without XInput2
+    Display* ownDisplay { nullptr };
+    XErrorHandler previousErrorHandler { nullptr };
+
+    //Errors on Input's own connection are ignored. Selecting on a window destroyed meanwhile (a dialog closed) raises
+    //BadWindow, which Xlib's default handler would end the program for. Every other connection's go on as before
+    int32_t ignoreOwnErrors(Display* display, XErrorEvent* error)
+    {
+        if(display == ownDisplay)
+            return 0;
+
+        if(!previousErrorHandler)
+            return 0;
+
+        return previousErrorHandler(display, error);
+    }
+
+    //The wheel's notches arrive as presses of buttons 4 to 7. Only one client may select button events on a window, and
+    //GLFW does on its windows, so they're read as XInput2 raw events from the root window instead, which any number of
+    //clients may select. They come wherever the pointer is. The GUI takes the wheel only while it's over one of its windows
+    void selectRawWheel(Display* display)
+    {
+        if(!display)
+            return;
+
+        int32_t
+            event { 0 },
+            error { 0 },
+            major { 2 },
+            minor { 0 };
+
+        if(!XQueryExtension(display, "XInputExtension", &xInputOpcode, &event, &error))
+        {
+            xInputOpcode = -1;
+            return;
+        }
+
+        if(Success != XIQueryVersion(display, &major, &minor))
+        {
+            xInputOpcode = -1;
+            return;
+        }
+
+        unsigned char bits[XIMaskLen(XI_LASTEVENT)] {};
+        XISetMask(bits, XI_RawButtonPress);
+
+        XIEventMask mask {};
+        mask.deviceid = XIAllMasterDevices;
+        mask.mask_len = sizeof(bits);
+        mask.mask = bits;
+
+        XISelectEvents(display, DefaultRootWindow(display), &mask, 1);
+        XFlush(display);
+    }
+}
+
+//Opens Input's own connection, once. Call with _inputMutex locked
+static void openOwnDisplay(void*& display, bool& ownsDisplay, uint64_t& rootWindow)
+{
+    if(display)
+        return;
+
+    Display* opened { XOpenDisplay(nullptr) };
+
+    if(!opened)
+        return;
+
+    ownDisplay = opened;
+
+    if(!previousErrorHandler)
+        previousErrorHandler = XSetErrorHandler(&ignoreOwnErrors);
+
+    selectRawWheel(opened);
+    display = opened;
+    ownsDisplay = true;
+    rootWindow = DefaultRootWindow(opened);
+}
+
 void PlatformBridge::Input::Refresh()
 {
     {
         std::scoped_lock lock(_inputMutex);
         _inputStringBuffer.reserve(64);
-
-        if (!_display)
-        {
-            _display = XOpenDisplay(nullptr);
-            _rawDisplay = _display;
-            _ownsDisplay = (_display != nullptr);
-        }
-
-        _currentWindow { 0 };
-        _rawWindow { 0 };
+        openOwnDisplay(_display, _ownsDisplay, _rootWindow);
+        _rawDisplay = _display;
+        _currentWindow = 0;
+        _rawWindow = 0;
     }
 
     if (!_display)
     {
         std::println("Cannot open display");
         return;
-    }
-
-    {
-        std::scoped_lock lock(_inputMutex);
-        _rootWindow = DefaultRootWindow(static_cast<Display*>(_display));
     }
 
     initThread();
@@ -55,6 +127,8 @@ void PlatformBridge::Input::Stop()
     if (_display && _currentWindow != 0)
         XSelectInput(static_cast<Display*>(_display), static_cast<Window>(_currentWindow), NoEventMask);
 
+    _currentWindow = 0;
+    _rawWindow = 0;
     _heldKeys.clear();
     _keyPressCounts.clear();
     _inputStringBuffer.clear();
@@ -95,144 +169,137 @@ PlatformBridge::Input::~Input()
     if (_display && _ownsDisplay)
         XCloseDisplay(static_cast<Display*>(_display));
 
+    ownDisplay = nullptr;
     _display = nullptr;
     _rawDisplay = nullptr;
     _ownsDisplay = false;
 }
 
+//Every few milliseconds: the pointer's position, buttons and modifiers, then whatever events wait on Input's connection.
+//Only this connection's events are read, so the pending ones are all there is and XNextEvent never waits. All of it runs
+//with _inputMutex locked, as the GUI thread's calls use the same connection
 void PlatformBridge::Input::captureKeyStroke()
 {
     XEvent event {};
     char buffer[64];
-    void* display;
-    uint64_t currentWindow, rootWindow;
 
     while (_running)
     {
         {
             std::scoped_lock lock(_inputMutex);
-            display = _display;
-            currentWindow = _currentWindow;
-            rootWindow = _rootWindow;
-        }
+            Display* display { static_cast<Display*>(_display) };
 
-        if (display && rootWindow != 0)
-        {
-            Window rootReturn, childReturn;
-            int32_t rootX, rootY, windowX, windowY;
-            uint32_t maskReturn { 0 };
-
-            if (XQueryPointer(static_cast<Display*>(display), static_cast<Window>(rootWindow),
-                &rootReturn, &childReturn, &rootX, &rootY, &windowX, &windowY, &maskReturn))
+            if(display && 0 != _rootWindow)
             {
-                std::scoped_lock lock(_inputMutex);
-                _mouseScreenX = rootX;
-                _mouseScreenY = rootY;
-                _mouseButtonStateMask = 0;
+                Window rootReturn, childReturn;
+                int32_t rootX, rootY, windowX, windowY;
+                uint32_t pointerMask { 0 };
 
-                if (maskReturn & Button1Mask)
-                    _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Left);
+                if (XQueryPointer(display, static_cast<Window>(_rootWindow), &rootReturn, &childReturn, &rootX, &rootY, &windowX, &windowY, &pointerMask))
+                {
+                    _mouseScreenX = rootX;
+                    _mouseScreenY = rootY;
+                    _mouseButtonStateMask = 0;
 
-                if (maskReturn & Button2Mask)
-                    _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Middle);
+                    if (pointerMask & Button1Mask)
+                        _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Left);
 
-                if (maskReturn & Button3Mask)
-                    _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Right);
+                    if (pointerMask & Button2Mask)
+                        _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Middle);
+
+                    if (pointerMask & Button3Mask)
+                        _mouseButtonStateMask |= static_cast<uint32_t>(MouseButton::Right);
+                }
+
+                while(0 < XPending(display))
+                {
+                    XNextEvent(display, &event);
+
+                    switch(event.type)
+                    {
+                        case KeyPress:
+                        {
+                            KeySym keysym;
+                            const int32_t length { XLookupString(&event.xkey, buffer, sizeof(buffer), &keysym, nullptr) }; //0 for keys without text; \b and \r for Backspace and Enter
+                            _pendingInputString.append(buffer, length); //buffer isn't null-terminated
+                            std::println("Key pressed: {} (keysym=0x{:X})", std::string_view(buffer, length), static_cast<unsigned long>(keysym));
+
+                            //Only a genuine released->pressed edge counts as a new press! X11 auto-repeat re-fires
+                            //KeyPress for a key that's already held, and _heldKeys distinguishes the two
+                            if (!_heldKeys.contains(static_cast<uint32_t>(keysym)))
+                                ++_keyPressCounts[static_cast<uint32_t>(keysym)];
+
+                            ++_pendingKeyStrokeCounts[static_cast<uint32_t>(keysym)]; //repeats included
+                            _heldKeys.insert(static_cast<uint32_t>(keysym));
+                            _keyboardUseState = _lastKeySym == keysym ? KeyboardUseState::SameKeyPressed : KeyboardUseState::KeyPressed;
+                            _lastKeySym = keysym;
+                        } break;
+                        case KeyRelease:
+                        {
+                            //XLookupString isn't valid here (no key text on release). XLookupKeysym gives us just enough
+                            //to know which key this release belongs to, so it can be removed from _heldKeys
+                            const KeySym releasedKeysym = XLookupKeysym(&event.xkey, 0);
+                            _heldKeys.erase(static_cast<uint32_t>(releasedKeysym));
+
+                            // releasing another key, like Shift, leaves the last one pressed alone, which may still be held and repeating
+                            if (_lastKeySym == releasedKeysym)
+                                _lastKeySym = 0;
+
+                            if (_heldKeys.empty())
+                                _keyboardUseState = KeyboardUseState::KeyReleased;
+
+                            std::println("Key released");
+                        } break;
+                        case GenericEvent:
+                        {
+                            if(xInputOpcode != event.xcookie.extension)
+                                break;
+
+                            if(!XGetEventData(display, &event.xcookie))
+                                break;
+
+                            if(XI_RawButtonPress == event.xcookie.evtype)
+                                readWheelButton(static_cast<const XIRawEvent*>(event.xcookie.data)->detail, pointerMask);
+
+                            XFreeEventData(display, &event.xcookie);
+                        } break;
+                        default:
+                            break;
+                    }
+                }
             }
         }
 
-        if (!display || currentWindow == 0)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+}
+
+//The wheel comes as buttons: 4 and 5 turn it up and down, 6 and 7 tilt it left and right, one notch per press. Call with _inputMutex locked
+void PlatformBridge::Input::readWheelButton(const int32_t button, const uint32_t modifiers)
+{
+    switch (button)
+    {
+        case 4:
+        case 5:
         {
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            continue;
-        }
+            const float notches { 4 == button ? 1.0f : -1.0f };
 
-        if (XPending(static_cast<Display*>(display)) == 0)
-        {
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            continue;
-        }
-
-        XNextEvent(static_cast<Display*>(display), &event);
-
-        //The GUI thread reads all of this, so every write below is locked
-        std::scoped_lock lock(_inputMutex);
-
-        switch(event.type)
-        {
-            case KeyPress:
-            {
-                KeySym keysym;
-                const int32_t length { XLookupString(&event.xkey, buffer, sizeof(buffer), &keysym, nullptr) }; //0 for keys without text; \b and \r for Backspace and Enter
-                _pendingInputString.append(buffer, length); //buffer isn't null-terminated
-                std::println("Key pressed: {} (keysym=0x{:X})", std::string_view(buffer, length), static_cast<unsigned long>(keysym));
-
-                //Only a genuine released->pressed edge counts as a new press! X11 auto-repeat re-fires
-                //KeyPress for a key that's already held, and _heldKeys distinguishes the two
-                if (!_heldKeys.contains(static_cast<uint32_t>(keysym)))
-                    ++_keyPressCounts[static_cast<uint32_t>(keysym)];
-
-                ++_pendingKeyStrokeCounts[static_cast<uint32_t>(keysym)]; //repeats included
-                _heldKeys.insert(static_cast<uint32_t>(keysym));
-                _keyboardUseState = _lastKeySym == keysym ? KeyboardUseState::SameKeyPressed : KeyboardUseState::KeyPressed;
-                _lastKeySym = keysym;
-            } break;
-            case KeyRelease:
-            {
-                //XLookupString isn't valid here (no key text on release). XLookupKeysym gives us just enough
-                //to know which key this release belongs to, so it can be removed from _heldKeys
-                const KeySym releasedKeysym = XLookupKeysym(&event.xkey, 0);
-                _heldKeys.erase(static_cast<uint32_t>(releasedKeysym));
-
-                // releasing another key, like Shift, leaves the last one pressed alone, which may still be held and repeating
-                if (_lastKeySym == releasedKeysym)
-                    _lastKeySym = 0;
-
-                if (_heldKeys.empty())
-                    _keyboardUseState = KeyboardUseState::KeyReleased;
-
-                std::println("Key released");
-            } break;
-            case ButtonPress:
-            {
-                //The wheel comes as buttons: 4 and 5 turn it up and down, 6 and 7 tilt it left and right, one notch per press
-                switch (event.xbutton.button)
-                {
-                    case 4:
-                    case 5:
-                    {
-                        const float notches { 4 == event.xbutton.button ? 1.0f : -1.0f };
-
-                        //Ctrl makes it a pinch and Shift turns it sideways, as on Windows
-                        if (0 != (event.xbutton.state & ControlMask))
-                            _pendingPinchScale *= std::pow(_pinchScalePerNotch, notches);
-                        else if (0 != (event.xbutton.state & ShiftMask))
-                            _pendingWheelDelta._X -= notches;
-                        else
-                            _pendingWheelDelta._Y += notches;
-                    } break;
-                    case 6:
-                        _pendingWheelDelta._X -= 1.0f;
-                        break;
-                    case 7:
-                        _pendingWheelDelta._X += 1.0f;
-                        break;
-                    default:
-                        std::println("Mouse button press: {}", event.xbutton.button);
-                        break;
-                }
-            } break;
-            case ButtonRelease:
-            {
-                std::println("Mouse button release: {}", event.xbutton.button);
-            } break;
-            case MotionNotify:
-            {
-                std::println("Mouse move: x={}, y={}", event.xmotion.x, event.xmotion.y);
-            } break;
-            default:
-                break;
-        }
+            //Ctrl makes it a pinch and Shift turns it sideways, as on Windows
+            if (0 != (modifiers & ControlMask))
+                _pendingPinchScale *= std::pow(_pinchScalePerNotch, notches);
+            else if (0 != (modifiers & ShiftMask))
+                _pendingWheelDelta._X -= notches;
+            else
+                _pendingWheelDelta._Y += notches;
+        } break;
+        case 6:
+            _pendingWheelDelta._X -= 1.0f;
+            break;
+        case 7:
+            _pendingWheelDelta._X += 1.0f;
+            break;
+        default:
+            break;
     }
 }
 
@@ -270,6 +337,8 @@ uint32_t PlatformBridge::Input::GetKeyStrokeCount(const uint32_t key)
     return it != _keyStrokeCounts.end() ? it->second : 0;
 }
 
+//Key events of the window the keyboard goes to, selected through Input's own connection. Any number of clients may
+//select key events on a window, so GLFW's selection on it stays as it was
 void PlatformBridge::Input::SetActiveWindow(const uint64_t window, const uint64_t rawWindow)
 {
     std::scoped_lock lock(_inputMutex);
@@ -281,62 +350,43 @@ void PlatformBridge::Input::SetActiveWindow(const uint64_t window, const uint64_
         return;
     }
 
-    if (window == 0)
-    {
-        if (_currentWindow != 0)
-        {
-            XSelectInput(static_cast<Display*>(_display), static_cast<Window>(_currentWindow), NoEventMask);
-        }
-
-        _currentWindow = 0;
-        _rawWindow = 0;
-        return;
-    }
+    Display* display { static_cast<Display*>(_display) };
 
     if (_currentWindow == window && _rawWindow == rawWindow)
         return;
 
+    if (0 != _currentWindow)
+        XSelectInput(display, static_cast<Window>(_currentWindow), NoEventMask); //a window destroyed meanwhile raises BadWindow, which ignoreOwnErrors drops
+
     _currentWindow = window;
     _rawWindow = rawWindow;
 
-    XSelectInput(
-        static_cast<Display*>(_display),
-        static_cast<Window>(_currentWindow),
-        KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask
-    );
-    XFlush(static_cast<Display*>(_display));
-    std::println("X11 active window set to 0x{:X}", static_cast<unsigned long>(window));
+    if (0 != window)
+        XSelectInput(display, static_cast<Window>(window), KeyPressMask | KeyReleaseMask);
+
+    XFlush(display);
 }
 
+//The connection GLFW's windows live on. Input keeps its own instead (see the top of the file), so a display only makes
+//sure that one is open and read, and none stops the key events
 void PlatformBridge::Input::SetActiveDisplay(void* display)
 {
-    std::scoped_lock lock(_inputMutex);
-
-    if (display == nullptr)
+    if (!display)
     {
-        if (_display && _ownsDisplay)
-        {
-            XCloseDisplay(static_cast<Display*>(_display));
-        }
-
-        _display = nullptr;
-        _rawDisplay = nullptr;
-        _ownsDisplay = false;
-        _currentWindow = 0;
-        _rawWindow = 0;
+        SetActiveWindow(0);
         return;
     }
 
-    if (_display && _ownsDisplay && _display != display)
     {
-        XCloseDisplay(static_cast<Display*>(_display));
-        _display = nullptr;
+        std::scoped_lock lock(_inputMutex);
+        openOwnDisplay(_display, _ownsDisplay, _rootWindow);
+        _rawDisplay = _display;
     }
 
-    _display = display;
-    _rawDisplay = display;
-    _ownsDisplay = false;
-    std::println("X11 active display set");
+    if (!_display)
+        return;
+
+    initThread();
 }
 
 void* PlatformBridge::Input::GetActiveDisplay()

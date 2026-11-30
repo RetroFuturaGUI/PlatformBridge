@@ -188,6 +188,7 @@ namespace PlatformBridge
 #ifdef __linux__
         static void initThread();
         static void captureKeyStroke();
+        static void readWheelButton(const int32_t button, const uint32_t modifiers);
 #elif _WIN32
         static void installSubclass(HWND window);
         static void removeSubclass();
