@@ -31,6 +31,12 @@ namespace PlatformBridge
         /// @brief Sets the Working Directory
         static void SetWorkingDir(const char* dir);
 
+#if defined(TARGET_PLATFORM_ANDROID)
+        /// @brief Sets the folder the app's files were unpacked to. It stands in for the program's folder, which on Android is the
+        ///        system's (app_process), so GetExecutablePath and GetModuleFolder lead there
+        static void SetAppFolder(const std::filesystem::path& folder);
+#endif
+
     private:
         static inline std::filesystem::path _exePath;
         static inline std::string _workingDir;

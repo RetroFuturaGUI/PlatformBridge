@@ -703,3 +703,8 @@ PlatformBridge::FileSystem::CloudHydration PlatformBridge::FileSystem::GetCloudH
     const CF_HYDRATION_POLICY_PRIMARY primary { reinterpret_cast<const CF_SYNC_ROOT_STANDARD_INFO*>(info.data())->HydrationPolicy.Primary };
     return CF_HYDRATION_POLICY_PARTIAL == primary || CF_HYDRATION_POLICY_PROGRESSIVE == primary ? CloudHydration::Partial : CloudHydration::Full;
 }
+
+bool PlatformBridge::FileSystem::RequestSharedStorageAccess()
+{
+    return true;
+}

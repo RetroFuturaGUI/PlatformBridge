@@ -65,6 +65,16 @@ namespace PlatformBridge
         ///        until the next Refresh, which the returned reference doesn't outlive. Empty when the font has no Unicode character map
         static const std::vector<std::pair<uint32_t, uint32_t>>& GetUnicodeRanges(const FontProperty& font);
 
+        /// @brief The system's own fonts for characters a text's fonts don't have, in the order the system tries them. Android's
+        ///        fallback chain (CJK, emoji, ...). Empty where the system has none to hand over, the desktops so far
+        static const std::vector<FontProperty>& GetFallbackFonts()
+        {
+            if(_fontProperties.empty())
+                Refresh();
+
+            return _fallbackFonts;
+        }
+
     private:
         Fonts() = default;
         ~Fonts() = default;
@@ -79,6 +89,7 @@ namespace PlatformBridge
         }
 
         static inline std::vector<FontProperty> _fontProperties {}; 
+        static inline std::vector<FontProperty> _fallbackFonts {}; //GetFallbackFonts
         static inline std::map<std::pair<std::string, uint32_t>, std::vector<std::pair<uint32_t, uint32_t>>> _unicodeRanges {}; //by path and face index, filled as they are asked for
         static inline std::mutex _unicodeRangesMutex {};
 

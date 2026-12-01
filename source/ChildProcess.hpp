@@ -86,7 +86,8 @@ namespace PlatformBridge
         std::intptr_t
             _process { _noHandle },  //Windows: process handle; Linux: pid
             _input { _noHandle },    //the writing end of the program's standard input
-            _output { _noHandle },   //the reading end of its standard output
+            _output { _noHandle };   //the reading end of its standard output
+        [[maybe_unused]] std::intptr_t
             _job { _noHandle },      //Windows: the job holding the restrictions that need one
             _readEvent { _noHandle }; //Windows: signals the overlapped reads
         ChildProcessFlags _flags { ChildProcessFlags::None }; //what the running program was started with

@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#ifdef _WIN32
+#if defined(TARGET_PLATFORM_WINDOWS)
     #include <Windows.h>
 #endif
 
@@ -12,17 +12,17 @@ namespace PlatformBridge
     public:
         /// @brief Makes owner the owner of window. The window then stays above its owner and minimizes with it. On Windows it
         ///        also loses its taskbar button, and on Linux most window managers leave it out of the taskbar
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX)
         static void SetOwner(void* display, const uint64_t window, const uint64_t owner);
-#elif _WIN32
+#elif defined(TARGET_PLATFORM_WINDOWS)
         static void SetOwner(HWND window, HWND owner);
 #endif
 
         /// @brief Gives the window a taskbar button, or takes it away (it then stays out of Alt+Tab on Windows too). Set before
         ///        the window first shows. On Windows a shown window is hidden and shown again around the change
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX)
         static void ShowInTaskbar(void* display, const uint64_t window, const bool show);
-#elif _WIN32
+#elif defined(TARGET_PLATFORM_WINDOWS)
         static void ShowInTaskbar(HWND window, const bool show);
 #endif
 

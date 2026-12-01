@@ -1,10 +1,10 @@
 #pragma once
 #include "CursorIcon.hpp"
 #include <cstdint>
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX)
     #include <array>
     #include <cstddef>
-#elif _WIN32
+#elif defined(TARGET_PLATFORM_WINDOWS)
     #include <Windows.h>
 #endif
 
@@ -15,9 +15,9 @@ namespace PlatformBridge
     {
     public:
         /// @brief Meant to be called when the cursor icon should change
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX)
         static void SetIcon(void* display, const uint64_t window, const CursorIcon icon);
-#elif _WIN32
+#elif defined(TARGET_PLATFORM_WINDOWS)
         static void SetIcon(HWND window, const CursorIcon icon);
 #endif
 
@@ -28,7 +28,7 @@ namespace PlatformBridge
         auto operator =(const Cursor&) = delete;
         auto operator =(Cursor&&) = delete;
 
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX)
         /// @brief Returns icon's cursor on display, made the first time it's asked for. 0 when neither the cursor theme nor X11's own cursors have it
         static uint64_t loadCursor(void* display, const CursorIcon icon);
 
@@ -41,7 +41,7 @@ namespace PlatformBridge
         static constexpr std::size_t _iconCount { static_cast<std::size_t>(CursorIcon::Wait) + 1 };
         static inline void* _cursorDisplay { nullptr }; //the display the cursors below were made on
         static inline std::array<uint64_t, _iconCount> _cursors {}; //0 for one not made yet
-#elif _WIN32
+#elif defined(TARGET_PLATFORM_WINDOWS)
         /// @brief Returns the system's shared cursor for icon. Shared cursors are never destroyed
         static HCURSOR systemCursor(const CursorIcon icon);
 

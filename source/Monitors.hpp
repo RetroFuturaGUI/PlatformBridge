@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#ifdef _WIN32
+#if defined(TARGET_PLATFORM_WINDOWS)
     #include <Windows.h>
 #endif
 
@@ -39,6 +39,11 @@ namespace PlatformBridge
         /// @brief Returns the primary monitor, or the first one when none is marked primary. nullptr when no monitor was found
         static const MonitorInfo* GetPrimaryMonitor();
 
+#if defined(TARGET_PLATFORM_ANDROID)
+        /// @brief Tells the one screen's size in pixels and its density (1 for 160 dpi), which the app's Surface knows
+        static void SetScreen(const int32_t width, const int32_t height, const float scalingFactor);
+#endif
+
     private:
         Monitors() = default;
         ~Monitors() = default;
@@ -47,7 +52,7 @@ namespace PlatformBridge
         void operator=(const Monitors&) = delete;
         void operator=(Monitors&&) = delete;
 
-#ifdef _WIN32
+#if defined(TARGET_PLATFORM_WINDOWS)
         static BOOL CALLBACK monitorEnumProc(HMONITOR monitor, HDC hdcMonitor, LPRECT monitorRect, LPARAM data);
 #endif
         static inline std::vector<MonitorInfo> _monitors {};

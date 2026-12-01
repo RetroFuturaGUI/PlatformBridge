@@ -95,9 +95,9 @@ namespace PlatformBridge
             bool IsWatching() const;
 
         private:
-#ifdef _WIN32
+#if defined(TARGET_PLATFORM_WINDOWS)
             void* _handle { nullptr }; //the change notification's HANDLE, nullptr while nothing is watched
-#elif __linux__
+#elif defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_ANDROID)
             int
                 _inotify { -1 }, //the inotify instance, -1 while nothing is watched
                 _watch { -1 };
@@ -121,6 +121,12 @@ namespace PlatformBridge
         /// @brief Returns the given known folder, read by the last Refresh
         /// @return An empty path when the platform has no such folder
         static const std::filesystem::path& GetKnownFolder(const KnownFolder folder);
+
+        /// @brief Asks for access to the user's shared files, where a platform keeps them from apps until the user allows it.
+        ///        Android asks for its media permissions, and shows its prompt while it hasn't been answered. The desktops
+        ///        grant every folder the user can open
+        /// @return Whether the access is granted now. On Android a prompt shown now is answered later
+        static bool RequestSharedStorageAccess();
 
         /// @brief Lists the files and folders in a folder, without "." and "..". Never throws
         /// @param entriesOut Cleared, then filled in the order the platform returns them
@@ -192,7 +198,7 @@ namespace PlatformBridge
 
         static void refreshRoots();
         static void refreshKnownFolders();
-#ifdef _WIN32
+#if defined(TARGET_PLATFORM_WINDOWS)
         class TrashSink; //hears from the Shell, before an item is deleted, whether it goes to the recycle bin
 
         /// @brief An HRESULT as an error code with a message: a Win32 error as itself, the Shell's copy engine errors, which the
@@ -202,7 +208,7 @@ namespace PlatformBridge
         /// @brief Returns whether the item fits its volume's recycle bin, which the Shell checks only by deleting a bigger one for
         ///        good. False too where the bin is switched off. True when it can't tell, so the Shell's own checks decide
         static bool fitsRecycleBin(const std::filesystem::path& path);
-#elif __linux__
+#elif defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_ANDROID)
         /// @brief $XDG_DATA_HOME/Trash, or ~/.local/share/Trash; empty without a home
         static std::filesystem::path trashDirectory();
 

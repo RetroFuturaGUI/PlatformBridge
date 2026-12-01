@@ -78,7 +78,7 @@ namespace PlatformBridge
         auto operator =(Clipboard&&) = delete;
 
         static inline std::vector<uint8_t> _clipboardDataBuffer {};
-#ifdef __linux__
+#if defined(TARGET_PLATFORM_LINUX) || defined(TARGET_PLATFORM_ANDROID)
         //The app's own clipboard until there is an X11 one
         static inline std::vector<uint8_t> _appText {};
         static inline std::vector<std::filesystem::path> _appFiles {};

@@ -23,19 +23,40 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(X11 REQUIRED)
 endif()
 
+# One implementation per header, in source/Impl/<system>/. Android is POSIX like Linux, so it takes Linux's files where
+# they need nothing but POSIX (processes, the in-app clipboard, the file system), and has its own for the rest
+set(PlatformBridgeImplNames ChildProcess Clipboard Cursor DragDrop FileSystem Fonts Input Monitors NativeWindow Paths)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+    set(PlatformBridgeSources
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/ChildProcess.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/Clipboard.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/DragDrop.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/FileSystem.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/FileSystemPlaces.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Android.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Fonts.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Input.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Monitors.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Paths.cpp"
+    )
+else()
+    set(PlatformBridgeSources)
+
+    foreach(implName IN LISTS PlatformBridgeImplNames)
+        list(APPEND PlatformBridgeSources "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/${implName}.cpp")
+    endforeach()
+
+    #Linux's places (its mounts and XDG folders), apart from the FileSystem.cpp it shares with Android
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        list(APPEND PlatformBridgeSources "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/FileSystemPlaces.cpp")
+    endif()
+endif()
+
 if(TARGET_TYPE STREQUAL "executable")
     message(STATUS "-- PlatformBridge: Building as an executable")
     add_executable("PlatformBridge"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/ChildProcess.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Clipboard.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Cursor.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/DragDrop.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/FileSystem.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Fonts.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Input.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Monitors.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/NativeWindow.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Paths.cpp"
+        ${PlatformBridgeSources}
         "${CMAKE_CURRENT_SOURCE_DIR}/source/main.cpp"
     )
     
@@ -46,16 +67,7 @@ if(TARGET_TYPE STREQUAL "executable")
 elseif(TARGET_TYPE STREQUAL "static")
     message(STATUS "-- PlatformBridge: Building as a static library")
     add_library("PlatformBridge" STATIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/ChildProcess.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Clipboard.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Cursor.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/DragDrop.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/FileSystem.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Fonts.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Input.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Monitors.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/NativeWindow.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Paths.cpp"
+        ${PlatformBridgeSources}
     )
     
     target_include_directories("PlatformBridge" PUBLIC
@@ -63,13 +75,21 @@ elseif(TARGET_TYPE STREQUAL "static")
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}"
     )
 
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
     add_custom_command(TARGET "PlatformBridge" POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/libs/x64-${CMAKE_SYSTEM_NAME}/$<CONFIG>"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<TARGET_FILE:PlatformBridge>"
             "${CMAKE_CURRENT_SOURCE_DIR}/libs/x64-${CMAKE_SYSTEM_NAME}/$<CONFIG>"
+        # Which sources it was built from, so a cross build that links it can tell whether it's up to date
+        COMMAND ${CMAKE_COMMAND}
+            "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DSYSTEM=${CMAKE_SYSTEM_NAME}"
+            "-DOUTPUT=${CMAKE_CURRENT_SOURCE_DIR}/libs/x64-${CMAKE_SYSTEM_NAME}/$<CONFIG>/PlatformBridge.sources"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/SourceStamp.cmake"
     )
+    endif()
     
     install(TARGETS "PlatformBridge"
         ARCHIVE DESTINATION lib
@@ -79,16 +99,7 @@ elseif(TARGET_TYPE STREQUAL "static")
 elseif(TARGET_TYPE STREQUAL "dynamic")
     message(STATUS "-- PlatformBridge: Building as a dynamic library")
     add_library("PlatformBridge" SHARED
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/ChildProcess.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Clipboard.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Cursor.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/DragDrop.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/FileSystem.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Fonts.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Input.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Monitors.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/NativeWindow.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}/Paths.cpp"
+        ${PlatformBridgeSources}
     )
     
     target_include_directories("PlatformBridge" PUBLIC
@@ -142,13 +153,21 @@ if((TARGET_TYPE STREQUAL "executable") OR (TARGET_TYPE STREQUAL "static") OR (TA
         target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_LINUX)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_WINDOWS)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
+        target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_ANDROID)
     endif()
 else()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_LINUX)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_WINDOWS)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
+        target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_ANDROID)
     endif()
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+    target_link_libraries("PlatformBridge" INTERFACE android log)
 endif()
 
 enable_testing()
