@@ -116,7 +116,7 @@ namespace
 
         float refreshRate { 0.0f };
 
-        for(size_t modeIndex { 0 }; modeIndex < resources->nmode; ++modeIndex)
+        for(int32_t modeIndex { 0 }; modeIndex < resources->nmode; ++modeIndex)
         {
             const XRRModeInfo& mode { resources->modes[modeIndex] };
 
