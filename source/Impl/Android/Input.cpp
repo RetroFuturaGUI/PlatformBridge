@@ -1,4 +1,5 @@
 #include "Input.hpp"
+#include "Controllers.hpp"
 #include "Definitions.hpp"
 #include "Monitors.hpp"
 #include <algorithm>
@@ -14,10 +15,12 @@ void PlatformBridge::Input::Refresh()
 
 void PlatformBridge::Input::Stop()
 {
+    Controllers::Stop();
 }
 
 void PlatformBridge::Input::NewFrame()
 {
+    Controllers::NewFrame();
     std::scoped_lock lock(_inputMutex);
     _inputStringBuffer.swap(_pendingInputString);
     _pendingInputString.clear();

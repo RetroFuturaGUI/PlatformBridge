@@ -64,8 +64,9 @@ namespace PlatformBridge
         /// @brief Stops the key scan thread
         static void Stop();
 
-        /// @brief Hands over what arrived since the last call: the typed text, the wheel, the pinch and the key strokes. Call it
-        ///        once per frame on the windows' thread, before anything reads them; until the next call every read returns the same
+        /// @brief Hands over what arrived since the last call: the typed text, the wheel, the pinch, the key strokes and the
+        ///        controllers (Controllers::NewFrame). Call it once per frame on the windows' thread, before anything reads them;
+        ///        until the next call every read returns the same
         static void NewFrame();
 
         //static int32_t GetKeyCode(const uint32_t window);

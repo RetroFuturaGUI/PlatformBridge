@@ -2,6 +2,7 @@
 #include "Definitions.hpp"
 #include "Monitors.hpp"
 #include "Clipboard.hpp"
+#include "Controllers.hpp"
 #include "Cursor.hpp"
 #include "DragDrop.hpp"
 #include "FileSystem.hpp"

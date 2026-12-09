@@ -1,4 +1,5 @@
 #include "Input.hpp"
+#include "Controllers.hpp"
 #include "LinuxHeaders.hpp"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -117,6 +118,7 @@ void PlatformBridge::Input::Refresh()
 
 void PlatformBridge::Input::Stop()
 {
+    Controllers::Stop();
     _running = false;
 
     if(_keyboardInputThread.joinable())
@@ -143,6 +145,8 @@ void PlatformBridge::Input::Stop()
 
 void PlatformBridge::Input::NewFrame()
 {
+    Controllers::NewFrame();
+
     //The key thread keeps writing the pending values; the frame's values are the GUI thread's alone, so GetInputString can hand out its buffer
     std::scoped_lock lock(_inputMutex);
     _inputStringBuffer.swap(_pendingInputString);

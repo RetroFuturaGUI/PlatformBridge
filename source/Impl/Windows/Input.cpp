@@ -1,4 +1,5 @@
 #include "Input.hpp"
+#include "Controllers.hpp"
 #include <Windows.h>
 #include <CommCtrl.h>
 #include <cmath>
@@ -42,6 +43,7 @@ void PlatformBridge::Input::Refresh()
 
 void PlatformBridge::Input::Stop()
 {
+    Controllers::Stop();
     std::scoped_lock lock(_inputMutex);
     removeSubclass();
     _currentWindow = nullptr;
@@ -71,6 +73,7 @@ void PlatformBridge::Input::Stop()
 void PlatformBridge::Input::NewFrame()
 {
     installMessageHook();
+    Controllers::NewFrame();
 
     std::scoped_lock lock(_inputMutex);
     _inputStringBuffer.swap(_pendingInputString);

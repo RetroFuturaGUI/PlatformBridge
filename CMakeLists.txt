@@ -25,7 +25,7 @@ endif()
 
 # One implementation per header, in source/Impl/<system>/. Android is POSIX like Linux, so it takes Linux's files where
 # they need nothing but POSIX (processes, the in-app clipboard, the file system), and has its own for the rest
-set(PlatformBridgeImplNames ChildProcess Clipboard Cursor DragDrop FileSystem Fonts Input Monitors NativeWindow Paths)
+set(PlatformBridgeImplNames ChildProcess Clipboard Controllers Cursor DragDrop FileSystem Fonts Input Monitors NativeWindow Paths)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
     set(PlatformBridgeSources
@@ -35,6 +35,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Android")
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/FileSystem.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/FileSystemPlaces.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Android.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Controllers.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Fonts.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Input.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Monitors.cpp"
