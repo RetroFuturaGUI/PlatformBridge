@@ -268,7 +268,8 @@ namespace
     constexpr float
         MotionPlusSlowCountsPerDegree { 16.12f }, //per degree per second from 8192, still. Turned slowly, it reads up to about 500 degrees per second.
         MotionPlusFastCountsPerDegree { 3.63f }, //turned fast, up to about 2000.
-        FullBatteryLevel { 200.0f }; //the status report's battery byte of a new battery.
+        FullBatteryLevel { 200.0f }, //the status report's battery byte of a new battery
+        WiiLongestTurnTime { 1.0f }; //seconds of a frame a Wii Remote's turn counts over at most, should its reports stop
     constexpr uint32_t StillReportCount { 100 }; //about a second of reports, over which the MotionPlus' readings at rest are taken as its zero.
     constexpr int32_t
         StillTurningSpread { 48 }, //the most a MotionPlus axis' reading may wander over a still second. About 3 degrees per second.
@@ -659,7 +660,7 @@ namespace
         return
         {
             ._X = static_cast<float>(x) / 1023.0f,
-            ._Y = static_cast<float>(y) / 767.0f,
+            ._Y = 1.0f - static_cast<float>(y) / 767.0f, //the camera counts y from the top. With a sensor bar below the screen, its dots showed above the middle
             ._Size = hasSize ? static_cast<float>(size) / 15.0f : 0.0f,
             ._IsSeen = true
         };
@@ -932,7 +933,8 @@ namespace
         }
 
         //The mean of this frame's turning speeds over the time since the frame before. Without a report this frame, the last speed holds.
-        const float seconds { std::min(std::chrono::duration<float>(now - device._LastFrame).count(), 0.25f) };
+        //Up to a second, as a program in the background may get its frames slowly and a turn cut short is lost for good
+        const float seconds { std::min(std::chrono::duration<float>(now - device._LastFrame).count(), WiiLongestTurnTime) };
         device._LastFrame = now;
         PlatformBridge::WiiRemoteVector velocity { wiiRemote._AngularVelocity };
 
