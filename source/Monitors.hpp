@@ -8,6 +8,15 @@
 
 namespace PlatformBridge
 {
+    /// @brief How a monitor's picture is turned, as the system's display settings turn it. Flipped is upside down
+    enum class MonitorOrientation : uint32_t
+    {
+        Landscape,
+        Portrait,
+        LandscapeFlipped,
+        PortraitFlipped
+    };
+
     /// @brief One connected monitor, in desktop coordinates (pixels). The origin at the primary monitor is the top-left
     struct MonitorInfo
     {
@@ -20,10 +29,13 @@ namespace PlatformBridge
             _WorkX { 0 }, //the work area (monitor without the taskbar or panels)
             _WorkY { 0 },
             _WorkWidth { 0 },
-            _WorkHeight { 0 };
+            _WorkHeight { 0 },
+            _PhysicalWidth { 0 }, //mm across the picture as it is turned now, as the monitor reports it. 0 when unknown
+            _PhysicalHeight { 0 }; //mm down the picture. 0 when unknown
         float
             _ScalingFactor { 1.0f },
             _RefreshRate { 0.0f }; //in Hz, 0 when unknown
+        MonitorOrientation _Orientation { MonitorOrientation::Landscape };
         bool _IsPrimary { false };
     };
 
@@ -54,6 +66,9 @@ namespace PlatformBridge
 
 #if defined(TARGET_PLATFORM_WINDOWS)
         static BOOL CALLBACK monitorEnumProc(HMONITOR monitor, HDC hdcMonitor, LPRECT monitorRect, LPARAM data);
+
+        /// @brief Reads the monitor's size in mm from its EDID, unturned, for the adapter output named like \\.\DISPLAY1. 0 by 0 when it canot be read
+        static void readPhysicalSize(const wchar_t* deviceName, int32_t& width, int32_t& height);
 #endif
         static inline std::vector<MonitorInfo> _monitors {};
     };

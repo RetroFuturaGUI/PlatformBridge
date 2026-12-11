@@ -31,8 +31,11 @@ void PlatformBridge::Monitors::SetScreen(const int32_t width, const int32_t heig
         ._WorkY = 0,
         ._WorkWidth = width,
         ._WorkHeight = height,
+        ._PhysicalWidth = 0,
+        ._PhysicalHeight = 0,
         ._ScalingFactor = scalingFactor,
         ._RefreshRate = 0.0f,
+        ._Orientation = height > width ? MonitorOrientation::Portrait : MonitorOrientation::Landscape,
         ._IsPrimary = true
     });
 }

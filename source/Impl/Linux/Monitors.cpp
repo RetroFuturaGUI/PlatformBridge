@@ -132,6 +132,33 @@ namespace
         XRRFreeCrtcInfo(crtc);
         return refreshRate;
     }
+
+    //How the monitor's picture is turned: landscape or portrait by its shape, flipped when turned by half or three quarters
+    PlatformBridge::MonitorOrientation readOrientation(Display* display, XRRScreenResources* resources, const XRRMonitorInfo& monitor)
+    {
+        const bool isPortrait { monitor.height > monitor.width };
+        bool isFlipped { false };
+
+        if(resources && 0 < monitor.noutput && monitor.outputs)
+        {
+            XRROutputInfo* output { XRRGetOutputInfo(display, resources, monitor.outputs[0]) };
+            XRRCrtcInfo* crtc { output && None != output->crtc ? XRRGetCrtcInfo(display, resources, output->crtc) : nullptr };
+
+            if(crtc)
+            {
+                isFlipped = 0 != (crtc->rotation & (RR_Rotate_180 | RR_Rotate_270));
+                XRRFreeCrtcInfo(crtc);
+            }
+
+            if(output)
+                XRRFreeOutputInfo(output);
+        }
+
+        if(isPortrait)
+            return isFlipped ? PlatformBridge::MonitorOrientation::PortraitFlipped : PlatformBridge::MonitorOrientation::Portrait;
+
+        return isFlipped ? PlatformBridge::MonitorOrientation::LandscapeFlipped : PlatformBridge::MonitorOrientation::Landscape;
+    }
 }
 
 void PlatformBridge::Monitors::Refresh()
@@ -180,8 +207,11 @@ void PlatformBridge::Monitors::Refresh()
             ._WorkY = static_cast<int32_t>(workTop),
             ._WorkWidth = static_cast<int32_t>(std::max(workRight - workLeft, 0L)),
             ._WorkHeight = static_cast<int32_t>(std::max(workBottom - workTop, 0L)),
+            ._PhysicalWidth = monitor.mwidth,
+            ._PhysicalHeight = monitor.mheight,
             ._ScalingFactor = scalingFactor,
             ._RefreshRate = readRefreshRate(display, resources, monitor),
+            ._Orientation = readOrientation(display, resources, monitor),
             ._IsPrimary = 0 != monitor.primary
         });
 
