@@ -239,6 +239,17 @@ namespace
         return attributes;
     }
 
+    /// @brief An element's attribute or fallback
+    std::string attributeOr(const std::map<std::string, std::string>& attributes, const std::string& name, const std::string& fallback)
+    {
+        const auto found { attributes.find(name) };
+
+        if(attributes.end() == found)
+            return fallback;
+
+        return found->second;
+    }
+
     /// @brief The region a CJK collection's face is for, as its family names say it: Noto Sans CJK JP for Japanese
     std::string_view cjkRegionOf(std::string_view language)
     {
@@ -297,12 +308,12 @@ void PlatformBridge::Fonts::setFontsInformation()
         const std::map<std::string, std::string> familyAttributes { attributesOf((*family)[1].str()) };
 
         //A family Android leaves out itself, such as the emoji font replaced by a newer one
-        if(familyAttributes.contains("ignore") && "true" == familyAttributes.at("ignore"))
+        if("true" == attributeOr(familyAttributes, "ignore", {}))
             continue;
 
         const std::string
-            familyName { familyAttributes.contains("name") ? familyAttributes.at("name") : std::string {} },
-            language { familyAttributes.contains("lang") ? familyAttributes.at("lang") : std::string {} },
+            familyName { attributeOr(familyAttributes, "name", {}) },
+            language { attributeOr(familyAttributes, "lang", {}) },
             body { (*family)[2].str() };
         bool hasFallbackFont { false };
 
@@ -316,9 +327,9 @@ void PlatformBridge::Fonts::setFontsInformation()
 
             const std::filesystem::path path { systemFonts / (*font)[2].str() };
             const std::string stem { path.stem().string() };
-            const uint32_t faceIndex { fontAttributes.contains("index") ? static_cast<uint32_t>(std::stoul(fontAttributes.at("index"))) : 0u };
-            const int32_t weight { fontAttributes.contains("weight") ? std::stoi(fontAttributes.at("weight")) : 400 };
-            const bool isItalic { fontAttributes.contains("style") && "italic" == fontAttributes.at("style") };
+            const uint32_t faceIndex { static_cast<uint32_t>(std::stoul(attributeOr(fontAttributes, "index", "0"))) };
+            const int32_t weight { std::stoi(attributeOr(fontAttributes, "weight", "400")) };
+            const bool isItalic { "italic" == attributeOr(fontAttributes, "style", {}) };
             const std::string_view region { std::string_view::npos != stem.find("CJK") ? cjkRegionOf(language) : std::string_view {} };
             std::string name { familyOf(stem) };
 
