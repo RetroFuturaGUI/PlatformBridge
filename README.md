@@ -1,6 +1,11 @@
 # PlatformBridge
 A cross-platform API wrapper to be compiled to static libraries
 
+## As a program
+Built with `-DTARGET_TYPE=executable`, PlatformBridge runs one command and exits, starting only the part it needs:
+- `PlatformBridge fonts --json` — Prints the installed fonts as a JSON array, one object per face: `family`, `style`, `weight` (100 to 900), `slant` (`Roman`, `Italic` or `Oblique`), `path` and `faceIndex`.
+- `PlatformBridge fonts --benchmark` — Prints how long reading the installed fonts takes, with Arial's faces and their Unicode ranges.
+
 ## Usage
 
 ### Initialization
