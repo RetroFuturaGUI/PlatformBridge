@@ -51,7 +51,7 @@ namespace PlatformBridge
         /// @brief Returns the primary monitor, or the first one when none is marked primary. nullptr when no monitor was found
         static const MonitorInfo* GetPrimaryMonitor();
 
-#if defined(TARGET_PLATFORM_ANDROID)
+#if defined(TARGET_PLATFORM_ANDROID) || defined(TARGET_PLATFORM_GAMECUBE)
         /// @brief Tells the one screen's size in pixels and its density (1 for 160 dpi), which the app's Surface knows
         static void SetScreen(const int32_t width, const int32_t height, const float scalingFactor);
 #endif

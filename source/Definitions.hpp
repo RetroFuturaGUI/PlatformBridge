@@ -2687,4 +2687,42 @@
     #define PB_KEY_X AKEYCODE_X
     #define PB_KEY_Y AKEYCODE_Y
     #define PB_KEY_Z AKEYCODE_Z
+#elif defined(TARGET_PLATFORM_GAMECUBE)
+    //The console has no keyboard. The keys only need numbers of their own
+    #define PB_KEY_VoidSymbol 0
+    #define PB_KEY_BACKSPACE 1
+    #define PB_KEY_TAB 2
+    #define PB_KEY_RETURN 3
+    #define PB_KEY_ENTER 3
+    #define PB_KEY_KP_ENTER 4
+    #define PB_KEY_KP_RETURN 4
+    #define PB_KEY_ISO_ENTER 5
+    #define PB_KEY_ISO_RETURN 5
+    #define PB_KEY_ESCAPE 6
+    #define PB_KEY_DELETE 7
+    #define PB_KEY_INSERT 8
+    #define PB_KEY_HOME 9
+    #define PB_KEY_END 10
+    #define PB_KEY_PAGE_UP 11
+    #define PB_KEY_PAGE_DOWN 12
+    #define PB_KEY_LEFT 13
+    #define PB_KEY_RIGHT 14
+    #define PB_KEY_UP 15
+    #define PB_KEY_DOWN 16
+    #define PB_KEY_SHIFT_L 17
+    #define PB_KEY_SHIFT_R 18
+    #define PB_KEY_CONTROL_L 19
+    #define PB_KEY_CONTROL_R 20
+    #define PB_KEY_ALT_L 21
+    #define PB_KEY_ALT_R 22
+    #define PB_KEY_SPACE 23
+    #define PB_KEY_F2 24
+    #define PB_KEY_F5 25
+    #define PB_KEY_A 26
+    #define PB_KEY_C 27
+    #define PB_KEY_N 28
+    #define PB_KEY_V 29
+    #define PB_KEY_X 30
+    #define PB_KEY_Y 31
+    #define PB_KEY_Z 32
 #endif

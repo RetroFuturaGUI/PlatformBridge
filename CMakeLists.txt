@@ -24,7 +24,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # One implementation per header, in source/Impl/<system>/. Android is POSIX like Linux, so it takes Linux's files where
-# they need nothing but POSIX (processes, the in-app clipboard, the file system), and has its own for the rest
+# they need nothing but POSIX (processes, the in-app clipboard, the file system), and has its own for the rest. The GameCube
+# takes Linux's in-app clipboard and Android's one screen
 set(PlatformBridgeImplNames ChildProcess Clipboard Controllers Cursor DragDrop FileSystem Fonts Input Monitors NativeWindow Paths)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
@@ -40,6 +41,18 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Android")
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Input.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Monitors.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Paths.cpp"
+    )
+elseif(CMAKE_SYSTEM_NAME STREQUAL "NintendoGameCube")
+    set(PlatformBridgeSources
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Linux/Clipboard.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/Android/Monitors.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/ChildProcess.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/Controllers.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/DragDrop.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/FileSystem.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/Fonts.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/Input.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/Paths.cpp"
     )
 else()
     set(PlatformBridgeSources)
@@ -76,7 +89,7 @@ elseif(TARGET_TYPE STREQUAL "static")
         "${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/${CMAKE_SYSTEM_NAME}"
     )
 
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
+    if(CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux)$")
     add_custom_command(TARGET "PlatformBridge" POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/libs/x64-${CMAKE_SYSTEM_NAME}/$<CONFIG>"
@@ -156,6 +169,8 @@ if((TARGET_TYPE STREQUAL "executable") OR (TARGET_TYPE STREQUAL "static") OR (TA
         target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_WINDOWS)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
         target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_ANDROID)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "NintendoGameCube")
+        target_compile_definitions("PlatformBridge" PUBLIC TARGET_PLATFORM_GAMECUBE)
     endif()
 else()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -164,11 +179,20 @@ else()
         target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_WINDOWS)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
         target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_ANDROID)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "NintendoGameCube")
+        target_compile_definitions("PlatformBridge" INTERFACE TARGET_PLATFORM_GAMECUBE)
     endif()
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
     target_link_libraries("PlatformBridge" INTERFACE android log)
+endif()
+
+# Keeps the console libraries' macros with everyday names (_X, _P, FIXED) out of every C++ file of the program
+if(CMAKE_SYSTEM_NAME STREQUAL "NintendoGameCube")
+    target_compile_options("PlatformBridge" PUBLIC
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/source/Impl/NintendoGameCube/ConsoleMacros.hpp\">"
+    )
 endif()
 
 enable_testing()

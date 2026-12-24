@@ -273,8 +273,7 @@ namespace PlatformBridge
 
         static bool IsWiiRemoteButtonDown(const uint32_t id, const WiiRemoteButton button);
 
-        /// @brief Returns the GameCube controller with that id, or nullptr when the controller isn't one or is gone. No system
-        ///        reads a GameCube controller yet, so it's always nullptr
+        /// @brief Returns the GameCube controller with that id, or nullptr when the controller isn't one or is gone. Read on the GameCube so far
         static const GameCubeController* GetGameCubeController(const uint32_t id);
 
         /// @brief Returns whether the GameCube controller's button is up or down, and whether it went so this frame. Up for a
@@ -311,6 +310,9 @@ namespace PlatformBridge
         static WiiRemote& addWiiRemote(Controller controller);
 
         static WiiRemote* findWiiRemote(const uint32_t id);
+
+        /// @brief Adds a GameCube controller just connected as a controller and with its own buttons and returns the latter
+        static GameCubeController& addGameCubeController(Controller controller);
 
         static GameCubeController* findGameCubeController(const uint32_t id);
 
@@ -469,6 +471,18 @@ namespace PlatformBridge
     {
         const auto found { std::ranges::find(_wiiRemotes, id, &WiiRemote::_Id) };
         return _wiiRemotes.end() == found ? nullptr : &*found;
+    }
+
+    inline GameCubeController& Controllers::addGameCubeController(Controller controller)
+    {
+        controller._Kind = ControllerKind::GameCube;
+        return _gameCubeControllers.emplace_back(GameCubeController
+        {
+            ._Id = addController(std::move(controller))._Id,
+            ._Buttons = 0,
+            ._PreviousButtons = 0,
+            ._Axes = {}
+        });
     }
 
     inline GameCubeController* Controllers::findGameCubeController(const uint32_t id)

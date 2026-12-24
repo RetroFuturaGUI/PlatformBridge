@@ -264,3 +264,9 @@ Functions
 
 
 ToDo: Window: get active window HWND
+
+### GameCube
+Built with devkitPro's `GameCube.cmake`, PlatformBridge is a static library for the console.
+- `PlatformBridge::Controllers` reads the four controller ports: `GetGameCubeController` with every button, stick and trigger, and the generic controller by position (A South, B West, X East, Y North).
+- `PlatformBridge::Monitors::SetScreen(width, height, scalingFactor)` — Tells it the picture's size, once the program has set the video mode.
+- There is no keyboard, mouse, clipboard of a system, drag and drop, installed font or child process: those functions return nothing or `false`.

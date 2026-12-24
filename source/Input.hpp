@@ -94,7 +94,7 @@ namespace PlatformBridge
         static void SetActiveWindow(const uint64_t window, const uint64_t rawWindow = 0);
 #elif defined(TARGET_PLATFORM_WINDOWS)
         static void SetActiveWindow(HWND window);
-#elif defined(TARGET_PLATFORM_ANDROID)
+#elif defined(TARGET_PLATFORM_ANDROID) || defined(TARGET_PLATFORM_GAMECUBE)
         static void SetActiveWindow(const uint64_t window); //the one screen has the keys whenever a window is set, 0 for none
 #endif
 
@@ -166,7 +166,7 @@ namespace PlatformBridge
         static bool GetMouseWindowPosition(const uint64_t window, int32_t& x, int32_t& y);
 #elif defined(TARGET_PLATFORM_WINDOWS)
         static bool GetMouseWindowPosition(HWND window, int32_t& x, int32_t& y);
-#elif defined(TARGET_PLATFORM_ANDROID)
+#elif defined(TARGET_PLATFORM_ANDROID) || defined(TARGET_PLATFORM_GAMECUBE)
         static bool GetMouseWindowPosition(int32_t& x, int32_t& y); //on the one screen. Where the first finger last touched
 #endif
 
@@ -320,6 +320,8 @@ namespace PlatformBridge
         static inline bool _hasTouched { false };
         static inline uint64_t _activeWindow { 0 };
         static inline uint32_t _mouseButtonStateMask { 0 };
+#elif defined(TARGET_PLATFORM_GAMECUBE)
+        static inline uint64_t _activeWindow { 0 };
 #endif
     };
 }

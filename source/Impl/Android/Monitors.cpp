@@ -1,4 +1,4 @@
-// Android has one screen, which the app's Surface measures and hands over through SetScreen
+// Android and the GameCube have one screen, which the program measures and hands over through SetScreen
 #include "Monitors.hpp"
 
 void PlatformBridge::Monitors::Refresh()
