@@ -81,7 +81,7 @@ namespace
         const HDROP drop { static_cast<HDROP>(medium.hGlobal) };
         const UINT count { DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0) };
 
-        for(UINT index = 0; index < count; ++index)
+        for(UINT index { 0 }; index < count; ++index)
         {
             const UINT length { DragQueryFileW(drop, index, nullptr, 0) };
             std::wstring name(length, L'\0');

@@ -5,6 +5,7 @@
 #include <X11/Xresource.h>
 #include <X11/extensions/Xrandr.h>
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 
 namespace
@@ -116,7 +117,7 @@ namespace
 
         float refreshRate { 0.0f };
 
-        for(int32_t modeIndex { 0 }; modeIndex < resources->nmode; ++modeIndex)
+        for(size_t modeIndex { 0 }; modeIndex < static_cast<size_t>(resources->nmode); ++modeIndex)
         {
             const XRRModeInfo& mode { resources->modes[modeIndex] };
 
@@ -176,17 +177,17 @@ void PlatformBridge::Monitors::Refresh()
     int32_t monitorCount { 0 };
     XRRMonitorInfo* monitors { XRRGetMonitors(display, root, True, &monitorCount) };
 
-    for(int monitorIndex { 0 }; monitors && monitorIndex < monitorCount; ++monitorIndex)
+    for(size_t monitorIndex { 0 }; monitors && monitorIndex < static_cast<size_t>(monitorCount); ++monitorIndex)
     {
         const XRRMonitorInfo& monitor { monitors[monitorIndex] };
         char* name { XGetAtomName(display, monitor.name) };
 
         //The window manager's work area spans the desktop, so each monitor takes its part of it
-        long
+        int64_t
             workLeft { monitor.x },
             workTop { monitor.y },
-            workRight { static_cast<long>(monitor.x) + monitor.width },
-            workBottom { static_cast<long>(monitor.y) + monitor.height };
+            workRight { static_cast<int64_t>(monitor.x) + monitor.width },
+            workBottom { static_cast<int64_t>(monitor.y) + monitor.height };
 
         if(workArea._IsKnown)
         {

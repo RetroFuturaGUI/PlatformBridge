@@ -2,6 +2,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
+#include <cstddef>
 #include <vector>
 
 void PlatformBridge::NativeWindow::SetOwner(void* display, const uint64_t window, const uint64_t owner)
@@ -64,7 +65,7 @@ void PlatformBridge::NativeWindow::ShowInTaskbar(void* display, const uint64_t w
     {
         const Atom* atoms { reinterpret_cast<const Atom*>(data) };
 
-        for(unsigned long item = 0; item < itemCount; ++item)
+        for(size_t item { 0 }; item < itemCount; ++item)
         {
             if(skipTaskbarAtom != atoms[item])
                 states.push_back(atoms[item]);

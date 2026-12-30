@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <system_error>
@@ -154,11 +155,11 @@ namespace
         {
             controller._Buttons = 0;
 
-            for(uint32_t code = BTN_MISC; BTN_TRIGGER_HAPPY > code; ++code)
+            for(uint32_t code { BTN_MISC }; BTN_TRIGGER_HAPPY > code; ++code)
                 readKey(controller, device, static_cast<uint16_t>(code), hasBit(keys, code));
         }
 
-        for(uint16_t code = 0; ABS_CNT > code; ++code)
+        for(uint16_t code { 0 }; ABS_CNT > code; ++code)
         {
             if(!device._Ranges[code]._IsPresent)
                 continue;
@@ -198,7 +199,7 @@ namespace
 
         device._Path = path;
 
-        for(uint16_t code = 0; ABS_CNT > code; ++code)
+        for(uint16_t code { 0 }; ABS_CNT > code; ++code)
         {
             input_absinfo info {};
 
@@ -302,7 +303,7 @@ void PlatformBridge::Controllers::NewFrame()
 
             const std::size_t eventCount { static_cast<std::size_t>(readSize) / sizeof(input_event) };
 
-            for(std::size_t index = 0; eventCount > index; ++index)
+            for(size_t index { 0 }; eventCount > index; ++index)
             {
                 const input_event& event { events[index] };
 

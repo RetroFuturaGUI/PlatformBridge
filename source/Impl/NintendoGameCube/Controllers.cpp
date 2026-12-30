@@ -2,6 +2,7 @@
  (GetButtonState, GetAxis), its buttons named by where they sit: A South, X East, B West, Y North, Z the right shoulder
 */
 #include "Controllers.hpp"
+#include <cstddef>
 #include <ogc/pad.h>
 
 namespace
@@ -76,9 +77,9 @@ void PlatformBridge::Controllers::NewFrame()
 
     const u32 connectedPorts { PAD_ScanPads() };
 
-    for(int port { 0 }; PAD_CHANMAX > port; ++port)
+    for(size_t port { 0 }; PAD_CHANMAX > port; ++port)
     {
-        uint32_t& id { portIds[static_cast<std::size_t>(port)] };
+        uint32_t& id { portIds[port] };
 
         if(0 == (connectedPorts & (1u << port)))
         {
@@ -126,9 +127,9 @@ void PlatformBridge::Controllers::NewFrame()
 
 void PlatformBridge::Controllers::Stop()
 {
-    for(int port { 0 }; PAD_CHANMAX > port; ++port)
+    for(size_t port { 0 }; PAD_CHANMAX > port; ++port)
     {
-        uint32_t& id { portIds[static_cast<std::size_t>(port)] };
+        uint32_t& id { portIds[port] };
 
         if(0 == id)
             continue;

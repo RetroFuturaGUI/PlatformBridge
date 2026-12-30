@@ -223,7 +223,7 @@ namespace PlatformBridge
         static void installMessageHook();
 
         /// @brief Sees every message the thread's windows take from the queue, so the wheel and the pinch reach PlatformBridge from any of them, not only from the window keys go to
-        static LRESULT CALLBACK messageHookProc(int code, WPARAM wParam, LPARAM lParam);
+        static LRESULT CALLBACK messageHookProc(int32_t code, WPARAM wParam, LPARAM lParam);
         static void readWheel(const MSG& message);
         static void readGesture(const MSG& message);
 #endif

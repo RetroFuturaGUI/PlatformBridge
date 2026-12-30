@@ -436,15 +436,15 @@ namespace
 
             faceOffsets.resize(faceCount);
 
-            for (uint32_t faceIndex { 0 }; faceIndex < faceCount; ++faceIndex)
+            for (size_t faceIndex { 0 }; faceIndex < faceCount; ++faceIndex)
                 faceOffsets[faceIndex] = readU32Be(*offsets, faceIndex * 4);
         }
 
         std::vector<FontFace> faces {};
 
-        for (uint32_t faceIndex { 0 }; faceIndex < faceOffsets.size(); ++faceIndex)
+        for (size_t faceIndex { 0 }; faceIndex < faceOffsets.size(); ++faceIndex)
         {
-            std::optional<FontFace> face { readFontFace(input, faceOffsets[faceIndex], faceIndex) };
+            std::optional<FontFace> face { readFontFace(input, faceOffsets[faceIndex], static_cast<uint32_t>(faceIndex)) };
 
             if (face)
                 faces.push_back(std::move(*face));

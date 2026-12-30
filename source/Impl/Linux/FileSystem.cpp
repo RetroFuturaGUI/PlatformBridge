@@ -251,7 +251,7 @@ PlatformBridge::FileSystem::TrashResult PlatformBridge::FileSystem::MoveToTrash(
     std::string trashName {};
     int32_t infoFile { -1 };
 
-    for(uint32_t number = 1; freeNameLimit > number && 0 > infoFile; ++number)
+    for(size_t number { 1 }; freeNameLimit > number && 0 > infoFile; ++number)
     {
         trashName = 1 == number ? name : std::format("{}.{}", name, number);
         infoFile = open((infoDirectory / (trashName + ".trashinfo")).c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600);

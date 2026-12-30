@@ -1,4 +1,5 @@
 #include "Controllers.hpp"
+#include <cstddef>
 #define NOMINMAX //std::min and std::max, not Windows.h's macros.
 #include <Windows.h>
 #include <Xinput.h>
@@ -549,7 +550,7 @@ namespace
 
         SP_DEVICE_INTERFACE_DATA interfaceData { .cbSize = sizeof(SP_DEVICE_INTERFACE_DATA), .InterfaceClassGuid = {}, .Flags = 0, .Reserved = 0 };
 
-        for(DWORD index = 0; SetupDiEnumDeviceInterfaces(deviceSet, nullptr, &hidGuid, index, &interfaceData); ++index)
+        for(DWORD index { 0 }; SetupDiEnumDeviceInterfaces(deviceSet, nullptr, &hidGuid, index, &interfaceData); ++index)
         {
             DWORD detailSize { 0 };
             SetupDiGetDeviceInterfaceDetailW(deviceSet, &interfaceData, nullptr, 0, &detailSize, nullptr);
@@ -669,7 +670,7 @@ namespace
     /// @brief The dots in 12 bytes, 3 per dot with its size.
     void readExtendedCamera(PlatformBridge::WiiRemote& wiiRemote, const std::span<const uint8_t> camera)
     {
-        for(std::size_t index = 0; 4 > index; ++index)
+        for(size_t index { 0 }; 4 > index; ++index)
         {
             const std::span<const uint8_t> dot { camera.subspan(index * 3, 3) };
             wiiRemote._InfraredDots[index] = infraredDot(static_cast<uint16_t>(dot[0] | ((dot[2] >> 4) & 0x03) << 8),
@@ -680,7 +681,7 @@ namespace
     /// @brief The dots in 10 bytes, 5 per pair of dots without their sizes.
     void readBasicCamera(PlatformBridge::WiiRemote& wiiRemote, const std::span<const uint8_t> camera)
     {
-        for(std::size_t pair = 0; 2 > pair; ++pair)
+        for(size_t pair { 0 }; 2 > pair; ++pair)
         {
             const std::span<const uint8_t> dots { camera.subspan(pair * 5, 5) };
             wiiRemote._InfraredDots[pair * 2] = infraredDot(static_cast<uint16_t>(dots[0] | ((dots[2] >> 4) & 0x03) << 8),
@@ -707,13 +708,13 @@ namespace
             check._TurningMinimum = check._TurningMaximum = turning;
             check._TurningSum = {};
 
-            for(std::size_t axis = 0; 3 > axis; ++axis)
+            for(size_t axis { 0 }; 3 > axis; ++axis)
                 check._AccelerationMinimum[axis] = check._AccelerationMaximum[axis] = device._RawAcceleration[axis];
         }
 
         bool isStill { true };
 
-        for(std::size_t axis = 0; 3 > axis; ++axis)
+        for(size_t axis { 0 }; 3 > axis; ++axis)
         {
             check._TurningMinimum[axis] = std::min(check._TurningMinimum[axis], turning[axis]);
             check._TurningMaximum[axis] = std::max(check._TurningMaximum[axis], turning[axis]);
@@ -733,7 +734,7 @@ namespace
         if(StillReportCount > ++check._ReportCount)
             return;
 
-        for(std::size_t axis = 0; 3 > axis; ++axis)
+        for(size_t axis { 0 }; 3 > axis; ++axis)
             device._MotionPlusZero[axis] = check._TurningSum[axis] / static_cast<float>(check._ReportCount);
 
         check._ReportCount = 0;
@@ -899,7 +900,7 @@ namespace
         device._AngularVelocitySum = {};
         device._MotionReportCount = 0;
 
-        for(int count = 0; 256 > count; ++count) //at most, so a flood of reports can't hold up the frame.
+        for(size_t count { 0 }; 256 > count; ++count) //at most, so a flood of reports can't hold up the frame
         {
             DWORD size { 0 };
 
@@ -1024,7 +1025,7 @@ void PlatformBridge::Controllers::NewFrame()
     if(!xinput._GetState)
         return;
 
-    for(DWORD slot = 0; XUSER_MAX_COUNT > slot; ++slot)
+    for(DWORD slot { 0 }; XUSER_MAX_COUNT > slot; ++slot)
     {
         uint32_t& slotId { slotIds[slot] };
 

@@ -176,7 +176,7 @@ namespace PlatformBridge
                 base { isFolder ? wanted.filename() : wanted.stem() },
                 extension { isFolder ? std::filesystem::path {} : wanted.extension() };
 
-            for(uint32_t number = 2; _freeNameLimit > number; ++number)
+            for(size_t number { 2 }; _freeNameLimit > number; ++number)
             {
                 std::filesystem::path candidate { folder / base };
                 candidate += " (" + std::to_string(number) + ")";

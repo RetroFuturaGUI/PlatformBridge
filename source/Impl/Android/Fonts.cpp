@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstddef>
 #include <fstream>
 #include <map>
 #include <regex>
@@ -22,7 +23,7 @@ namespace
         const std::string_view base { stem.substr(0, stem.find('-')) };
         std::string family {};
 
-        for(std::size_t index { 0 }; index < base.size(); ++index)
+        for(size_t index { 0 }; index < base.size(); ++index)
         {
             const bool startsWord { 0 < index && std::isupper(static_cast<unsigned char>(base[index])) && std::islower(static_cast<unsigned char>(base[index - 1])) };
 
@@ -114,9 +115,9 @@ namespace
         {
             const uint32_t groups { readU32(data, at + 12) };
 
-            for(uint32_t group { 0 }; group < groups; ++group)
+            for(size_t group { 0 }; group < groups; ++group)
             {
-                const std::size_t entry { at + 16 + 12 * static_cast<std::size_t>(group) };
+                const std::size_t entry { at + 16 + 12 * group };
                 ranges.emplace_back(readU32(data, entry), readU32(data, entry + 4));
             }
 
@@ -131,11 +132,11 @@ namespace
             ends { at + 14 },
             starts { ends + 2 * static_cast<std::size_t>(segments) + 2 };
 
-        for(uint32_t segment { 0 }; segment < segments; ++segment)
+        for(size_t segment { 0 }; segment < segments; ++segment)
         {
             const uint32_t
-                start { readU16(data, starts + 2 * static_cast<std::size_t>(segment)) },
-                end { readU16(data, ends + 2 * static_cast<std::size_t>(segment)) };
+                start { readU16(data, starts + 2 * segment) },
+                end { readU16(data, ends + 2 * segment) };
 
             if(0xFFFF == start)
                 continue;
@@ -176,9 +177,9 @@ namespace
             cmapOffset { 0 },
             cmapLength { 0 };
 
-        for(uint32_t table { 0 }; table < tableCount; ++table)
+        for(size_t table { 0 }; table < tableCount; ++table)
         {
-            const std::size_t record { 16 * static_cast<std::size_t>(table) };
+            const std::size_t record { 16 * table };
 
             if(cmapTag != readU32(directory, record))
                 continue;
@@ -199,9 +200,9 @@ namespace
             bmpSubtable { 0 };
         const uint32_t subtableCount { readU16(data, cmap + 2) };
 
-        for(uint32_t subtable { 0 }; subtable < subtableCount; ++subtable)
+        for(size_t subtable { 0 }; subtable < subtableCount; ++subtable)
         {
-            const std::size_t record { cmap + 4 + 8 * static_cast<std::size_t>(subtable) };
+            const std::size_t record { cmap + 4 + 8 * subtable };
             const uint32_t
                 platform { readU16(data, record) },
                 encoding { readU16(data, record + 2) };

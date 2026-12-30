@@ -112,7 +112,7 @@ namespace
     }
 }
 
-int main(int argc, char* argv[])
+int32_t main(int32_t argc, char* argv[])
 {
     const std::vector<std::string_view> arguments(argv + 1, argv + argc);
 

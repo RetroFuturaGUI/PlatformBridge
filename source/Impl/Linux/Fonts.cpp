@@ -31,7 +31,7 @@ void PlatformBridge::Fonts::setFontsInformation()
     FcFontSet* fcFontList { FcFontList(fcConfig, fcPattern, objectSet) };
     //FcLangSet* langs = FcLangSetCreate();
 
-    for (int i { 0 }; fcFontList && i < fcFontList->nfont; ++i)
+    for (size_t i { 0 }; fcFontList && i < static_cast<size_t>(fcFontList->nfont); ++i)
     {
         FcPattern* font { fcFontList->fonts[i] };
         FcChar8* file { nullptr }, 
@@ -173,7 +173,7 @@ std::vector<std::pair<uint32_t, uint32_t>> PlatformBridge::Fonts::getUnicodeRang
 
     while(fcPage != FC_CHARSET_DONE)
     {
-        for (size_t w = FC_CHARSET_MAP_SIZE; w-- > 0;) 
+        for (size_t w { FC_CHARSET_MAP_SIZE }; 0 < w--;) 
         {
             if (!fcMap[w])
                 continue;
